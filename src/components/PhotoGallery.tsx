@@ -1,0 +1,143 @@
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+
+interface PhotoGalleryProps {
+  photos: { src: string; caption: string }[];
+  statusLabel: string;
+  statusKey: 'available' | 'reserved' | 'sold';
+}
+
+export function PhotoGallery({ photos, statusLabel, statusKey }: PhotoGalleryProps) {
+  const [index, setIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  useEffect(() => {
+    setIndex(0);
+  }, [photos]);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxOpen(false);
+      if (e.key === 'ArrowRight') setIndex((i) => (i + 1) % photos.length);
+      if (e.key === 'ArrowLeft') setIndex((i) => (i - 1 + photos.length) % photos.length);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxOpen, photos.length]);
+
+  const current = photos[index] ?? photos[0];
+  if (!current) return null;
+
+  const prev = () => setIndex((i) => (i - 1 + photos.length) % photos.length);
+  const next = () => setIndex((i) => (i + 1) % photos.length);
+
+  return (
+    <div className="gallery">
+      <div className="gallery-main">
+        <img
+          src={current.src}
+          alt={current.caption}
+          onClick={() => setLightboxOpen(true)}
+        />
+        <span className="status-badge">
+          <span className={`status-dot ${statusKey}`} />
+          {statusLabel}
+        </span>
+
+        {photos.length > 1 && (
+          <>
+            <button
+              type="button"
+              className="gallery-nav prev"
+              onClick={prev}
+              aria-label="Предыдущее фото"
+            >
+              <ChevronLeft size={18} strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className="gallery-nav next"
+              onClick={next}
+              aria-label="Следующее фото"
+            >
+              <ChevronRight size={18} strokeWidth={2} />
+            </button>
+            <span className="gallery-counter tabular">
+              {index + 1} / {photos.length}
+            </span>
+          </>
+        )}
+      </div>
+
+      <p className="gallery-caption">{current.caption}</p>
+
+      {photos.length > 1 && (
+        <div className="gallery-thumbs" role="list" aria-label="Миниатюры фотографий">
+          {photos.map((p, idx) => (
+            <button
+              key={p.src}
+              type="button"
+              className={`gallery-thumb ${idx === index ? 'active' : ''}`}
+              onClick={() => setIndex(idx)}
+              aria-label={`Фото ${idx + 1}: ${p.caption}`}
+            >
+              <img src={p.src} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {lightboxOpen && (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Просмотр фотографии"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            className="lightbox-close"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Закрыть просмотр"
+          >
+            <X size={22} strokeWidth={2} />
+          </button>
+          <img
+            src={current.src}
+            alt={current.caption}
+            onClick={(e) => e.stopPropagation()}
+          />
+          <div className="lightbox-caption">{current.caption}</div>
+          {photos.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="gallery-nav prev"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  prev();
+                }}
+                aria-label="Предыдущее фото"
+              >
+                <ChevronLeft size={20} strokeWidth={2} />
+              </button>
+              <button
+                type="button"
+                className="gallery-nav next"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  next();
+                }}
+                aria-label="Следующее фото"
+              >
+                <ChevronRight size={20} strokeWidth={2} />
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
