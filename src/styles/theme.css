@@ -1431,6 +1431,12 @@ a:focus-visible {
 }
 
 @media (max-width: 640px) {
+  .hud-cadastre span {
+    display: none;
+  }
+  .hud-cadastre {
+    padding: 7px 9px;
+  }
   .vu-marker-label .m-price {
     display: none;
   }

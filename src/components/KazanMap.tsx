@@ -3,8 +3,9 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 maplibregl.setWorkerUrl(`${import.meta.env.BASE_URL}maplibre-worker.mjs`);
-import { Compass, Layers, Map as MapIcon, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Compass, Grid2x2, Layers, Map as MapIcon, Minus, Plus, RotateCcw } from 'lucide-react';
 import {
+  ALL_PLOTS,
   LOCATIONS,
   SITE_CONFIG,
   formatShortPrice,
@@ -98,6 +99,7 @@ export function KazanMap({
   const plotMarkersRef = useRef<maplibregl.Marker[]>([]);
 
   const [layerMode, setLayerMode] = useState<'scheme' | 'satellite'>('scheme');
+  const [showCadastre, setShowCadastre] = useState(true);
   const [is3D, setIs3D] = useState(true);
   const [mapReady, setMapReady] = useState(false);
 
@@ -124,6 +126,55 @@ export function KazanMap({
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
     map.on('load', () => {
+      // Neighboring cadastral parcels from NSPD (appear smoothly when zooming in)
+      map.addSource('cadastral-context', {
+        type: 'geojson',
+        data: `${import.meta.env.BASE_URL}cadastral-context.geojson`,
+      });
+
+      map.addLayer({
+        id: 'cadastre-neighbor-fill',
+        type: 'fill',
+        source: 'cadastral-context',
+        minzoom: 13.5,
+        paint: {
+          'fill-color': '#FFFFFF',
+          'fill-opacity': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            13.8, 0,
+            15.0, 0.06,
+            17.0, 0.08,
+          ],
+        },
+      });
+
+      map.addLayer({
+        id: 'cadastre-neighbor-line',
+        type: 'line',
+        source: 'cadastral-context',
+        minzoom: 13.5,
+        paint: {
+          'line-color': '#FFFFFF',
+          'line-width': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            13.8, 0.8,
+            16.5, 1.35,
+          ],
+          'line-opacity': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            13.6, 0,
+            14.5, 0.52,
+            16.2, 0.72,
+          ],
+        },
+      });
+
       map.addSource('plot-polygons', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -187,7 +238,7 @@ export function KazanMap({
     };
   }, []);
 
-  // Sync base layer visibility (Схема / Спутник)
+  // Sync base layer visibility (Схема / Спутник) + neighbor cadastral color
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -195,7 +246,20 @@ export function KazanMap({
     map.setLayoutProperty('scheme-layer', 'visibility', isSat ? 'none' : 'visible');
     map.setLayoutProperty('satellite-layer', 'visibility', isSat ? 'visible' : 'none');
     map.setLayoutProperty('sat-labels-layer', 'visibility', isSat ? 'visible' : 'none');
+
+    // Crisp slate lines on light scheme, bright white lines on satellite
+    map.setPaintProperty('cadastre-neighbor-line', 'line-color', isSat ? '#FFFFFF' : '#16425B');
+    map.setPaintProperty('cadastre-neighbor-fill', 'fill-color', isSat ? '#FFFFFF' : '#16425B');
   }, [layerMode, mapReady]);
+
+  // Sync cadastral neighbor grid visibility toggle
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const vis = showCadastre ? 'visible' : 'none';
+    map.setLayoutProperty('cadastre-neighbor-fill', 'visibility', vis);
+    map.setLayoutProperty('cadastre-neighbor-line', 'visibility', vis);
+  }, [showCadastre, mapReady]);
 
   // Render Location Markers
   useEffect(() => {
@@ -268,23 +332,26 @@ export function KazanMap({
       geometry: { type: 'Polygon'; coordinates: [number, number][][] };
     }> = [];
 
+    // Always render all our plot boundaries so zooming in anywhere reveals exact contours
+    ALL_PLOTS.forEach((plot) => {
+      if (plot.polygon) {
+        features.push({
+          type: 'Feature',
+          properties: { kind: 'main', id: plot.id },
+          geometry: { type: 'Polygon', coordinates: [plot.polygon] },
+        });
+      }
+      if (plot.adjacentPolygon) {
+        features.push({
+          type: 'Feature',
+          properties: { kind: 'adjacent', id: `${plot.id}-adj` },
+          geometry: { type: 'Polygon', coordinates: [plot.adjacentPolygon] },
+        });
+      }
+    });
+
     if (selectedLocation) {
       selectedLocation.plots.forEach((plot) => {
-        if (plot.polygon) {
-          features.push({
-            type: 'Feature',
-            properties: { kind: 'main', id: plot.id },
-            geometry: { type: 'Polygon', coordinates: [plot.polygon] },
-          });
-        }
-        if (plot.adjacentPolygon) {
-          features.push({
-            type: 'Feature',
-            properties: { kind: 'adjacent', id: `${plot.id}-adj` },
-            geometry: { type: 'Polygon', coordinates: [plot.adjacentPolygon] },
-          });
-        }
-
         if (selectedLocation.plots.length > 1) {
           const pin = document.createElement('button');
           pin.type = 'button';
@@ -410,6 +477,16 @@ export function KazanMap({
               Спутник
             </button>
           </div>
+
+          <button
+            type="button"
+            className={`hud-pill hud-cadastre ${showCadastre ? 'active' : ''}`}
+            onClick={() => setShowCadastre((v) => !v)}
+            title="Показать границы соседних участков по кадастру"
+          >
+            <Grid2x2 size={15} strokeWidth={2} />
+            <span>Границы</span>
+          </button>
 
           <button
             type="button"
