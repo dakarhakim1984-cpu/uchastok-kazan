@@ -12,6 +12,15 @@ import {
   type LocationItem,
   type PlotItem,
 } from '../data/catalog';
+import { INFRASTRUCTURE_POIS, type PoiKind } from '../data/pois';
+
+const POI_SVG: Record<PoiKind, string> = {
+  shop: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+  edu: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
+  mosque: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-3 3-6 5-6 9v8h12v-8c0-4-3-6-6-9z"/></svg>',
+  med: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  bus: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="14" rx="2"/><path d="M4 11h16"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg>',
+};
 
 interface KazanMapProps {
   selectedLocation: LocationItem | null;
@@ -97,6 +106,7 @@ export function KazanMap({
     Map<string, { marker: maplibregl.Marker; el: HTMLButtonElement }>
   >(new Map());
   const plotMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const poiMarkersRef = useRef<Array<{ marker: maplibregl.Marker; el: HTMLDivElement }>>([]);
 
   const [layerMode, setLayerMode] = useState<'scheme' | 'satellite'>('scheme');
   const [showCadastre, setShowCadastre] = useState(true);
@@ -175,6 +185,47 @@ export function KazanMap({
         },
       });
 
+      map.addSource('cadastral-buildings', {
+        type: 'geojson',
+        data: `${import.meta.env.BASE_URL}cadastral-buildings.geojson`,
+      });
+
+      map.addLayer({
+        id: 'buildings-fill',
+        type: 'fill',
+        source: 'cadastral-buildings',
+        minzoom: 13.2,
+        paint: {
+          'fill-color': '#7A96AA',
+          'fill-opacity': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            13.4, 0,
+            14.4, 0.58,
+            16.0, 0.72,
+          ],
+        },
+      });
+
+      map.addLayer({
+        id: 'buildings-line',
+        type: 'line',
+        source: 'cadastral-buildings',
+        minzoom: 13.2,
+        paint: {
+          'line-color': '#16425B',
+          'line-width': 1.2,
+          'line-opacity': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            13.4, 0,
+            14.4, 0.75,
+          ],
+        },
+      });
+
       map.addSource('plot-polygons', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -223,6 +274,31 @@ export function KazanMap({
         },
       });
 
+      // Mount nearby infrastructure POIs (shown automatically at zoom >= 11.8)
+      const syncPoiVisibility = () => {
+        const show = map.getZoom() >= 11.8;
+        poiMarkersRef.current.forEach(({ el }) => {
+          el.style.display = show ? 'inline-flex' : 'none';
+        });
+      };
+
+      INFRASTRUCTURE_POIS.forEach((poi) => {
+        const el = document.createElement('div');
+        el.className = `vu-poi vu-poi--${poi.kind}`;
+        el.style.display = 'none';
+        el.innerHTML = `
+          <span class="vu-poi-dot" aria-hidden="true">${POI_SVG[poi.kind]}</span>
+          <span class="vu-poi-label">${poi.label}</span>
+        `;
+        const marker = new maplibregl.Marker({ element: el, anchor: 'center', offset: [0, 0] })
+          .setLngLat(poi.coords)
+          .addTo(map);
+        poiMarkersRef.current.push({ marker, el });
+      });
+
+      map.on('zoom', syncPoiVisibility);
+      syncPoiVisibility();
+
       setMapReady(true);
     });
 
@@ -233,6 +309,8 @@ export function KazanMap({
       locationMarkersRef.current.clear();
       plotMarkersRef.current.forEach((m) => m.remove());
       plotMarkersRef.current = [];
+      poiMarkersRef.current.forEach(({ marker }) => marker.remove());
+      poiMarkersRef.current = [];
       map.remove();
       mapRef.current = null;
     };
@@ -247,18 +325,24 @@ export function KazanMap({
     map.setLayoutProperty('satellite-layer', 'visibility', isSat ? 'visible' : 'none');
     map.setLayoutProperty('sat-labels-layer', 'visibility', isSat ? 'visible' : 'none');
 
-    // Crisp slate lines on light scheme, bright white lines on satellite
+    // Crisp slate lines & filled buildings on light scheme; bright white lines & subtle building outlines on satellite
     map.setPaintProperty('cadastre-neighbor-line', 'line-color', isSat ? '#FFFFFF' : '#16425B');
     map.setPaintProperty('cadastre-neighbor-fill', 'fill-color', isSat ? '#FFFFFF' : '#16425B');
+    map.setPaintProperty('buildings-fill', 'fill-color', isSat ? '#E6F1F8' : '#7A96AA');
+    map.setPaintProperty('buildings-fill', 'fill-opacity', isSat ? 0.16 : 0.68);
+    map.setPaintProperty('buildings-line', 'line-color', isSat ? '#E8F4FA' : '#16425B');
+    map.setPaintProperty('buildings-line', 'line-opacity', isSat ? 0.65 : 0.85);
   }, [layerMode, mapReady]);
 
-  // Sync cadastral neighbor grid visibility toggle
+  // Sync cadastral neighbor grid + buildings visibility toggle
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
     const vis = showCadastre ? 'visible' : 'none';
     map.setLayoutProperty('cadastre-neighbor-fill', 'visibility', vis);
     map.setLayoutProperty('cadastre-neighbor-line', 'visibility', vis);
+    map.setLayoutProperty('buildings-fill', 'visibility', vis);
+    map.setLayoutProperty('buildings-line', 'visibility', vis);
   }, [showCadastre, mapReady]);
 
   // Render Location Markers
@@ -276,9 +360,10 @@ export function KazanMap({
           ? `от ${formatShortPrice(minPrice)}`
           : formatShortPrice(minPrice);
 
+      const isLesnoe = loc.id === 'lesnoe-ozero';
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'vu-marker';
+      btn.className = `vu-marker ${isLesnoe ? 'vu-marker--below' : ''}`;
       btn.setAttribute('aria-label', `${loc.name}, ${priceText}`);
       btn.innerHTML = `
         <span class="vu-marker-dot"></span>
@@ -292,11 +377,11 @@ export function KazanMap({
         onSelectLocation(loc);
       });
 
-      const isLesnoe = loc.id === 'lesnoe-ozero';
+      // Strictly anchor the 24x24 dot center to the exact geographic coordinate
       const marker = new maplibregl.Marker({
         element: btn,
-        anchor: isLesnoe ? 'top' : 'bottom',
-        offset: isLesnoe ? [0, 8] : [0, -8],
+        anchor: 'center',
+        offset: [0, 0],
       })
         .setLngLat(loc.coords)
         .addTo(map);
@@ -356,12 +441,16 @@ export function KazanMap({
           const pin = document.createElement('button');
           pin.type = 'button';
           pin.className = `vu-plot-pin ${selectedPlot?.id === plot.id ? 'is-selected' : ''}`;
-          pin.textContent = `${plot.shortTitle} · ${formatShortPrice(plot.price)}`;
+          pin.setAttribute('aria-label', `${plot.shortTitle}, ${formatShortPrice(plot.price)}`);
+          pin.innerHTML = `
+            <span class="vu-plot-dot"></span>
+            <span class="vu-plot-label">${plot.shortTitle} · ${formatShortPrice(plot.price)}</span>
+          `;
           pin.addEventListener('click', (e) => {
             e.stopPropagation();
             onSelectPlot(plot);
           });
-          const marker = new maplibregl.Marker({ element: pin, anchor: 'bottom', offset: [0, -6] })
+          const marker = new maplibregl.Marker({ element: pin, anchor: 'center', offset: [0, 0] })
             .setLngLat(plot.coords)
             .addTo(map);
           plotMarkersRef.current.push(marker);

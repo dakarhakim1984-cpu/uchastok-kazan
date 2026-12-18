@@ -420,31 +420,31 @@ a:focus-visible {
   opacity: 0.78;
 }
 
-/* Custom MapLibre HTML Markers */
+/* Custom MapLibre HTML Markers — root is strictly the 24x24 center dot so dot NEVER drifts from plot center */
 .vu-marker {
+  position: relative;
+  width: 24px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
   cursor: pointer;
   border: 0;
   background: transparent;
   padding: 0;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+  overflow: visible;
 }
 .vu-marker:hover {
-  transform: scale(1.06);
   z-index: 20 !important;
 }
 .vu-marker.is-active,
 .vu-marker.is-hovered {
-  transform: scale(1.09);
   z-index: 25 !important;
 }
 
 .vu-marker-dot {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
   background: var(--surface);
   border: 2.5px solid var(--accent);
@@ -453,6 +453,10 @@ a:focus-visible {
   box-shadow: var(--shadow-pin);
   flex-shrink: 0;
   transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+.vu-marker:hover .vu-marker-dot,
+.vu-marker.is-hovered .vu-marker-dot {
+  transform: scale(1.14);
 }
 .vu-marker-dot::after {
   content: '';
@@ -473,6 +477,10 @@ a:focus-visible {
 }
 
 .vu-marker-label {
+  position: absolute;
+  left: calc(100% + 7px);
+  top: 50%;
+  transform: translateY(-50%);
   background: var(--surface);
   color: var(--ink);
   border-radius: var(--radius-pill);
@@ -485,6 +493,11 @@ a:focus-visible {
   align-items: baseline;
   gap: 6px;
   transition: background-color 200ms ease, color 200ms ease;
+}
+.vu-marker--below .vu-marker-label {
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
 }
 .vu-marker-label .m-price {
   font-size: 12px;
@@ -499,28 +512,104 @@ a:focus-visible {
   color: rgba(255, 255, 255, 0.82);
 }
 
-/* Plot-level marker inside location */
+/* Plot-level marker inside location — dot strictly anchored to plot center, pill floats cleanly above */
 .vu-plot-pin {
-  border: 2px solid var(--surface);
+  position: relative;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  overflow: visible;
+}
+.vu-plot-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--spark);
+  border: 2.5px solid var(--surface);
+  box-shadow: var(--shadow-pin);
+  display: grid;
+  place-items: center;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+.vu-plot-dot::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+.vu-plot-label {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
   background: var(--spark);
   color: #FFFFFF;
   border-radius: var(--radius-pill);
-  padding: 6px 12px;
-  font-size: 12.5px;
+  padding: 5px 11px;
+  font-size: 12px;
   font-weight: 700;
   box-shadow: var(--shadow-pin);
-  cursor: pointer;
   white-space: nowrap;
+  transition: background-color 180ms ease;
+}
+.vu-plot-pin:hover .vu-plot-dot {
+  transform: scale(1.16);
+}
+.vu-plot-pin.is-selected .vu-plot-dot,
+.vu-plot-pin.is-selected .vu-plot-label {
+  background: var(--accent);
+}
+
+/* Nearby Infrastructure POIs (Пятёрочка, школы, сады, мечети, остановки) */
+.vu-poi {
+  position: relative;
+  width: 22px;
+  height: 22px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  transition: transform 180ms ease, background-color 180ms ease;
+  justify-content: center;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
 }
-.vu-plot-pin:hover {
-  transform: scale(1.06);
+.vu-poi-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 10px rgba(14, 34, 48, 0.25);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
-.vu-plot-pin.is-selected {
-  background: var(--accent);
+.vu-poi--shop .vu-poi-dot { background: #2E8B57; }
+.vu-poi--edu .vu-poi-dot { background: #2563EB; }
+.vu-poi--mosque .vu-poi-dot { background: #0F766E; }
+.vu-poi--med .vu-poi-dot { background: #C53030; }
+.vu-poi--bus .vu-poi-dot { background: #475569; }
+
+.vu-poi-label {
+  position: absolute;
+  left: calc(100% + 5px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(14, 34, 48, 0.16);
 }
 
 /* ===== RIGHT SIDE PANEL ===== */
