@@ -197,8 +197,8 @@ export function KazanMap({
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': '#FFFFFF',
-          'line-width': 5.5,
-          'line-opacity': 0.55,
+          'line-width': 6.0,
+          'line-opacity': 0.72,
         },
       });
 
@@ -210,8 +210,8 @@ export function KazanMap({
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': '#16425B',
-          'line-width': 3.0,
-          'line-opacity': 0.45,
+          'line-width': 3.4,
+          'line-opacity': 0.72,
         },
       });
 
@@ -223,9 +223,9 @@ export function KazanMap({
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': '#C07A38',
-          'line-width': 2.6,
+          'line-width': 3.0,
           'line-dasharray': [2.5, 1.8],
-          'line-opacity': 0.48,
+          'line-opacity': 0.76,
         },
       });
 
@@ -521,9 +521,9 @@ export function KazanMap({
         map.setFilter('routes-casing', null);
         map.setFilter('routes-primary', ['==', ['get', 'variant'], 'primary']);
         map.setFilter('routes-alt', ['==', ['get', 'variant'], 'alt']);
-        map.setPaintProperty('routes-casing', 'line-opacity', 0.55);
-        map.setPaintProperty('routes-primary', 'line-opacity', 0.45);
-        map.setPaintProperty('routes-alt', 'line-opacity', 0.48);
+        map.setPaintProperty('routes-casing', 'line-opacity', 0.72);
+        map.setPaintProperty('routes-primary', 'line-opacity', 0.72);
+        map.setPaintProperty('routes-alt', 'line-opacity', 0.76);
       }
     }
   }, [selectedLocation, selectedPlot, mapReady, onSelectPlot]);

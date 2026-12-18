@@ -39,8 +39,12 @@ export const INFRASTRUCTURE_POIS: InfraPoi[] = [
   { id: 'ber-magnit', label: 'Магнит (Шигали)', kind: 'shop', coords: [49.036709, 55.970483] },
   { id: 'ber-school', label: 'Озёрная школа', kind: 'edu', coords: [49.038429, 55.942291] },
 
-  // с. Высокая Гора (рядом с ул. Спортивная)
+  // с. Высокая Гора и д. Эстачи
   { id: 'vg-5ka', label: 'Пятёрочка (В. Гора)', kind: 'shop', coords: [49.319963, 55.906064] },
-  { id: 'vg-school', label: 'Школа № 4', kind: 'edu', coords: [49.326641, 55.90545] },
+  { id: 'vg-school3', label: 'Школа № 3', kind: 'edu', coords: [49.319279, 55.916686] },
+  { id: 'vg-school4', label: 'Школа № 4', kind: 'edu', coords: [49.326641, 55.90545] },
+  { id: 'vg-school5', label: 'Школа № 5', kind: 'edu', coords: [49.328292, 55.894311] },
+  { id: 'vg-school6', label: 'Школа № 6', kind: 'edu', coords: [49.313788, 55.890281] },
   { id: 'vg-kinder', label: 'Детский сад «Сандугач»', kind: 'edu', coords: [49.327606, 55.906594] },
+  { id: 'est-kinder', label: 'Детский сад «Шаян» (Эстачи)', kind: 'edu', coords: [49.352792, 55.871214] },
 ];
