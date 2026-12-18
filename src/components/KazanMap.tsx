@@ -185,6 +185,50 @@ export function KazanMap({
         },
       });
 
+      map.addSource('access-routes', {
+        type: 'geojson',
+        data: `${import.meta.env.BASE_URL}routes.geojson`,
+      });
+
+      map.addLayer({
+        id: 'routes-casing',
+        type: 'line',
+        source: 'access-routes',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#FFFFFF',
+          'line-width': 5.5,
+          'line-opacity': 0.55,
+        },
+      });
+
+      map.addLayer({
+        id: 'routes-primary',
+        type: 'line',
+        source: 'access-routes',
+        filter: ['==', ['get', 'variant'], 'primary'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#16425B',
+          'line-width': 3.0,
+          'line-opacity': 0.45,
+        },
+      });
+
+      map.addLayer({
+        id: 'routes-alt',
+        type: 'line',
+        source: 'access-routes',
+        filter: ['==', ['get', 'variant'], 'alt'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#C07A38',
+          'line-width': 2.6,
+          'line-dasharray': [2.5, 1.8],
+          'line-opacity': 0.48,
+        },
+      });
+
       map.addSource('cadastral-buildings', {
         type: 'geojson',
         data: `${import.meta.env.BASE_URL}cadastral-buildings.geojson`,
@@ -461,6 +505,26 @@ export function KazanMap({
     const src = map.getSource('plot-polygons') as maplibregl.GeoJSONSource | undefined;
     if (src) {
       src.setData({ type: 'FeatureCollection', features });
+    }
+
+    // Highlight access routes for selected location (or subtle all-routes overview)
+    if (map.getLayer('routes-primary') && map.getLayer('routes-alt') && map.getLayer('routes-casing')) {
+      if (selectedLocation) {
+        const locId = selectedLocation.id;
+        map.setFilter('routes-casing', ['==', ['get', 'locationId'], locId]);
+        map.setFilter('routes-primary', ['all', ['==', ['get', 'locationId'], locId], ['==', ['get', 'variant'], 'primary']]);
+        map.setFilter('routes-alt', ['all', ['==', ['get', 'locationId'], locId], ['==', ['get', 'variant'], 'alt']]);
+        map.setPaintProperty('routes-casing', 'line-opacity', 0.78);
+        map.setPaintProperty('routes-primary', 'line-opacity', 0.9);
+        map.setPaintProperty('routes-alt', 'line-opacity', 0.92);
+      } else {
+        map.setFilter('routes-casing', null);
+        map.setFilter('routes-primary', ['==', ['get', 'variant'], 'primary']);
+        map.setFilter('routes-alt', ['==', ['get', 'variant'], 'alt']);
+        map.setPaintProperty('routes-casing', 'line-opacity', 0.55);
+        map.setPaintProperty('routes-primary', 'line-opacity', 0.45);
+        map.setPaintProperty('routes-alt', 'line-opacity', 0.48);
+      }
     }
   }, [selectedLocation, selectedPlot, mapReady, onSelectPlot]);
 

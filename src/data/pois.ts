@@ -11,10 +11,8 @@ export interface InfraPoi {
 export const INFRASTRUCTURE_POIS: InfraPoi[] = [
   // Борисоглебское (ул. Торфяная)
   { id: 'bor-5ka', label: 'Пятёрочка', kind: 'shop', coords: [49.127336, 55.876723] },
-  { id: 'bor-bus42', label: 'Конечная авт. 42 · Фасоль', kind: 'bus', coords: [49.1482, 55.8782] },
-  { id: 'bor-bus-rab', label: 'Ост. Рабочая (авт. 42)', kind: 'bus', coords: [49.1422, 55.8756] },
+  { id: 'bor-bus42', label: 'Конечная авт. 42', kind: 'bus', coords: [49.148216, 55.879588] },
   { id: 'bor-mosque', label: 'Мечеть «Өмет»', kind: 'mosque', coords: [49.150285, 55.875806] },
-  { id: 'bor-clinic', label: 'Педиатрическое отделение', kind: 'med', coords: [49.1497, 55.8718] },
 
   // д. Обухово и с. Сокуры
   { id: 'obu-5ka-1', label: 'Пятёрочка', kind: 'shop', coords: [49.443857, 55.600436] },
@@ -40,4 +38,9 @@ export const INFRASTRUCTURE_POIS: InfraPoi[] = [
   // д. Берновые Ковали (рядом Шигали / Озёрный)
   { id: 'ber-magnit', label: 'Магнит (Шигали)', kind: 'shop', coords: [49.036709, 55.970483] },
   { id: 'ber-school', label: 'Озёрная школа', kind: 'edu', coords: [49.038429, 55.942291] },
+
+  // с. Высокая Гора (рядом с ул. Спортивная)
+  { id: 'vg-5ka', label: 'Пятёрочка (В. Гора)', kind: 'shop', coords: [49.319963, 55.906064] },
+  { id: 'vg-school', label: 'Школа № 4', kind: 'edu', coords: [49.326641, 55.90545] },
+  { id: 'vg-kinder', label: 'Детский сад «Сандугач»', kind: 'edu', coords: [49.327606, 55.906594] },
 ];
