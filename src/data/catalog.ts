@@ -783,7 +783,7 @@ export const LOCATIONS: LocationItem[] = [
         shortTitle: "Цветочная, 69",
         address: "Зеленодольский район, с. Большие Кургузи, КП «Лесное Озеро», ул. Цветочная, 69",
         cadastre: "16:20:060702:2509",
-        price: 700000,
+        price: 800000,
         areaSotok: 6.0,
         areaSqm: 600,
         landUse: "Земли населённых пунктов, ИЖС",
