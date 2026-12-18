@@ -187,7 +187,7 @@ export function KazanMap({
 
       map.addSource('access-routes', {
         type: 'geojson',
-        data: `${import.meta.env.BASE_URL}routes.geojson?v=2`,
+        data: `${import.meta.env.BASE_URL}routes.geojson?v=3`,
       });
 
       map.addLayer({
