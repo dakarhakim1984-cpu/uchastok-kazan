@@ -70,8 +70,6 @@ export function PhotoGallery({ photos, statusLabel, statusKey }: PhotoGalleryPro
         )}
       </div>
 
-      <p className="gallery-caption">{current.caption}</p>
-
       {photos.length > 1 && (
         <div className="gallery-thumbs" role="list" aria-label="Миниатюры фотографий">
           {photos.map((p, idx) => (
@@ -109,7 +107,6 @@ export function PhotoGallery({ photos, statusLabel, statusKey }: PhotoGalleryPro
             alt={current.caption}
             onClick={(e) => e.stopPropagation()}
           />
-          <div className="lightbox-caption">{current.caption}</div>
           {photos.length > 1 && (
             <>
               <button
